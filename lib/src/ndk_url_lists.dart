@@ -8,9 +8,10 @@ import 'url_list_checks.dart';
 import 'url_set.dart';
 
 const _kPrivateRelays = 10013;
+const _kBlossomInboxServers = 11708;
 
-/// Builds a [UrlListFn] that reads kind 10002, 10050, 10013 and 10063 through
-/// [ndk], cache included, so a list seen before resolves offline.
+/// Builds a [UrlListFn] that reads kind 10002, 10050, 10013, 10063 and 11708
+/// through [ndk], cache included, so a list seen before resolves offline.
 ///
 /// Without an event, the lookup is `notFound` when at least one relay sent
 /// EOSE, and `unavailable` otherwise. The lists are queried on
@@ -119,6 +120,7 @@ int _eventKind(UrlListKind kind) => switch (kind) {
   UrlListKind.dm => Nip51List.kDmRelays,
   UrlListKind.private => _kPrivateRelays,
   UrlListKind.blossom => Blossom.kBlossomUserServerList,
+  UrlListKind.blossomInbox => _kBlossomInboxServers,
   UrlListKind.outbox || UrlListKind.inbox || UrlListKind.nip65 => Nip65.kKind,
 };
 
@@ -190,6 +192,7 @@ List<String> urlsOfList(Nip01Event event, UrlListKind kind) {
     case UrlListKind.dm:
       return tagValues(Nip51List.kRelay);
     case UrlListKind.blossom:
+    case UrlListKind.blossomInbox:
       return tagValues('server');
     case UrlListKind.private:
       throw ArgumentError.value(kind, 'kind', 'is encrypted');

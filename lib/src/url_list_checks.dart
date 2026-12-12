@@ -4,7 +4,7 @@ class UrlListCheck {
   /// Account whose list was asked for.
   final String pubkey;
 
-  /// Event kind of the list: 10002, 10050, 10013 or 10063.
+  /// Event kind of the list: 10002, 10050, 10013, 10063 or 11708.
   final int kind;
 
   /// When a relay last answered the query.

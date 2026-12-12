@@ -33,6 +33,7 @@ dependencies:
 | `UrlSet.dm(pubkey)` | NIP-17 DM relays (kind 10050) |
 | `UrlSet.private(pubkey)` | NIP-37 private relays (kind 10013), decrypted by their owner |
 | `UrlSet.blossom(pubkey)` | BUD-03 Blossom servers (kind 10063) |
+| `UrlSet.blossomInbox(pubkey)` | [Blossom inbox servers](https://openspecs.uid.ovh/spec/npub1kg4sdvz3l4fr99n2jdz2vdxe2mpacva87hkdetv76ywacsfq5leqquw5te/bud-inbox-servers) (kind 11708) |
 | `UrlSet.union(sets)` | every URL of every set |
 | `UrlSet.fallback(sets)` | the first set that resolves to a non-empty list |
 
@@ -83,9 +84,9 @@ Resolution follows from that:
   `unavailable`. An offline device never falls through to the defaults while
   the real list might exist.
 - Each `(pubkey, kind)` pair is looked up once per resolution.
-- DM, private and Blossom lists are published on their owner's NIP-65 write
-  relays, so their NIP-65 is looked up first and its write relays are queried
-  along with the discovery relays.
+- DM, private, Blossom and Blossom inbox lists are published on their owner's
+  NIP-65 write relays, so their NIP-65 is looked up first and its write relays
+  are queried along with the discovery relays.
 
 `UrlsResolved.urls` keeps tree order and is not deduplicated or normalized:
 that is up to the consumer.

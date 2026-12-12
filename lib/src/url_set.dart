@@ -16,10 +16,14 @@ enum UrlListKind {
   private,
 
   /// Blossom servers (kind 10063, BUD-03).
-  blossom;
+  blossom,
+
+  /// Blossom inbox servers (kind 11708), where others send their blobs.
+  blossomInbox;
 
   /// Whether the list is published on the owner's NIP-65 write relays.
-  bool get onOutbox => this == dm || this == private || this == blossom;
+  bool get onOutbox =>
+      this == dm || this == private || this == blossom || this == blossomInbox;
 }
 
 /// Looks up one list of [pubkey]. Called by a queue worker, never at enqueue
@@ -32,12 +36,11 @@ enum UrlListKind {
 ///
 /// Resolution never times a lookup out: bound the network part, but let a
 /// signer take as long as it needs.
-typedef UrlListFn =
-    Future<UrlListLookup> Function(
-      String pubkey,
-      UrlListKind kind,
-      List<String> outboxRelays,
-    );
+typedef UrlListFn = Future<UrlListLookup> Function(
+  String pubkey,
+  UrlListKind kind,
+  List<String> outboxRelays,
+);
 
 /// Outcome of a single list lookup.
 sealed class UrlListLookup {
@@ -109,6 +112,10 @@ sealed class UrlSet {
   /// Blossom servers (kind 10063) of [pubkey].
   const factory UrlSet.blossom(String pubkey) = BlossomUrls;
 
+  /// Blossom inbox servers (kind 11708) of [pubkey], where others send it
+  /// blobs. Fall back to [UrlSet.blossom] when it has none.
+  const factory UrlSet.blossomInbox(String pubkey) = BlossomInboxUrls;
+
   /// Every URL of every set in [sets].
   const factory UrlSet.union(List<UrlSet> sets) = UnionUrls;
 
@@ -145,6 +152,7 @@ sealed class UrlSet {
       'dm' => perPubkey(DmUrls.new),
       'private' => PrivateUrls(map['pubkey'] as String),
       'blossom' => BlossomUrls(map['pubkey'] as String),
+      'blossomInbox' => BlossomInboxUrls(map['pubkey'] as String),
       'union' => UnionUrls(sets()),
       'fallback' => FallbackUrls(sets()),
       final type => throw FormatException('unknown url set type: $type'),
@@ -244,6 +252,15 @@ final class BlossomUrls extends _ListUrls {
   UrlListKind get _kind => UrlListKind.blossom;
 }
 
+/// See [UrlSet.blossomInbox].
+final class BlossomInboxUrls extends _ListUrls {
+  /// Creates a Blossom inbox server set.
+  const BlossomInboxUrls(super.pubkey);
+
+  @override
+  UrlListKind get _kind => UrlListKind.blossomInbox;
+}
+
 /// See [UrlSet.union].
 final class UnionUrls extends UrlSet {
   /// Sets to merge.
@@ -312,7 +329,7 @@ final class UrlsUnavailable extends UrlResolution {
 /// Resolves [set] with [lookup]. Each `(pubkey, kind)` pair is looked up at
 /// most once per call, and [UrlSet.fallback] never looks up the sets after
 /// the first non-empty one. A list published on the owner's outbox (DM,
-/// private, Blossom) is looked up after the NIP-65 of the same pubkey, on its
+/// private, Blossom, Blossom inbox) is looked up after the NIP-65 of the same pubkey, on its
 /// write relays.
 Future<UrlResolution> resolveUrlSet(UrlSet set, UrlListFn lookup) {
   final memo = <String, Future<UrlListLookup>>{};

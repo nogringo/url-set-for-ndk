@@ -63,6 +63,7 @@ void main() {
         UrlSet.dm('p4'),
         UrlSet.private('p6'),
         UrlSet.blossom('p7'),
+        UrlSet.blossomInbox('p8'),
       ]);
       expect(UrlSet.fromMap(set.toMap()).toMap(), set.toMap());
     });
@@ -109,10 +110,8 @@ void main() {
         isFalse,
       );
       expect(
-        const UrlSet.fallback([
-          UrlSet.explicit([]),
-          UrlSet.outbox('p'),
-        ]).needsLookup,
+        const UrlSet.fallback([UrlSet.explicit([]), UrlSet.outbox('p')])
+            .needsLookup,
         isTrue,
       );
     });
@@ -220,6 +219,20 @@ void main() {
       expect(lists.outboxRelaysSeen['blossom|p'], ['wss://w']);
     });
 
+    test('looks up Blossom inbox servers on the NIP-65 write relays', () async {
+      final lists = FakeUrlLists()
+        ..set('p', UrlListKind.outbox, const UrlListLookup.found(['wss://w']))
+        ..set(
+          'p',
+          UrlListKind.blossomInbox,
+          const UrlListLookup.found(['https://inbox.example']),
+        );
+      final r = await resolveUrlSet(const UrlSet.blossomInbox('p'), lists.fn);
+      expect(resolvedUrls(r), ['https://inbox.example']);
+      expect(lists.calls, ['outbox|p', 'blossomInbox|p']);
+      expect(lists.outboxRelaysSeen['blossomInbox|p'], ['wss://w']);
+    });
+
     test('DM relays are unavailable while NIP-65 is', () async {
       final lists = FakeUrlLists()
         ..set('p', UrlListKind.dm, const UrlListLookup.found(['wss://dm']));
@@ -271,6 +284,22 @@ void main() {
         lists.fn,
       );
       expect(resolvedUrls(r), ['https://default.example']);
+    });
+
+    test('falls back from Blossom inbox servers to Blossom servers', () async {
+      final lists = FakeUrlLists()
+        ..set('p', UrlListKind.outbox, const UrlListLookup.notFound())
+        ..set('p', UrlListKind.blossomInbox, const UrlListLookup.notFound())
+        ..set(
+          'p',
+          UrlListKind.blossom,
+          const UrlListLookup.found(['https://cdn.example']),
+        );
+      final r = await resolveUrlSet(
+        const UrlSet.fallback([UrlSet.blossomInbox('p'), UrlSet.blossom('p')]),
+        lists.fn,
+      );
+      expect(resolvedUrls(r), ['https://cdn.example']);
     });
 
     test(
@@ -360,6 +389,21 @@ void main() {
       expect(urlsOfList(event, UrlListKind.blossom), [
         'https://first.example',
         'https://second.example',
+      ]);
+    });
+
+    test('reads server tags of a kind 11708', () {
+      final event = Nip01Event(
+        pubKey: 'a' * 64,
+        kind: 11708,
+        tags: [
+          ['server', 'https://inbox.example'],
+          ['p', 'b' * 64],
+        ],
+        content: '',
+      );
+      expect(urlsOfList(event, UrlListKind.blossomInbox), [
+        'https://inbox.example',
       ]);
     });
   });
@@ -455,6 +499,27 @@ void main() {
         const [],
       );
       expect((lookup as UrlListFound).urls, ['https://cdn.example']);
+    });
+
+    test('reads a cached Blossom inbox server list', () async {
+      await cache.saveEvent(
+        await signer.sign(
+          Nip01Event(
+            pubKey: keys.publicKey,
+            kind: 11708,
+            tags: const [
+              ['server', 'https://inbox.example'],
+            ],
+            content: '',
+          ),
+        ),
+      );
+      final lookup = await lookupFn()(
+        keys.publicKey,
+        UrlListKind.blossomInbox,
+        const [],
+      );
+      expect((lookup as UrlListFound).urls, ['https://inbox.example']);
     });
 
     test('is unavailable when no relay answers', () async {

@@ -1,3 +1,10 @@
+## Unreleased
+
+- Add `UrlSet.blossomInbox(pubkey)` for Blossom inbox server lists (kind
+  11708), looked up on the owner's NIP-65 write relays like kind 10063.
+- **Breaking:** `UrlListKind` gains `blossomInbox`. An exhaustive `switch`
+  over it needs the new case.
+
 ## 0.2.1
 
 - `ndkUrlListFn` takes an `auth` policy for its queries (NIP-42). Pass
