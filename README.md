@@ -18,7 +18,7 @@ and
 
 ```yaml
 dependencies:
-  url_set_for_ndk: ^0.2.1
+  url_set_for_ndk: ^0.3.0
   ndk: ^0.10.0-dev.7
 ```
 

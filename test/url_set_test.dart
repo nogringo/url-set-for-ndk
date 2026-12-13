@@ -110,8 +110,10 @@ void main() {
         isFalse,
       );
       expect(
-        const UrlSet.fallback([UrlSet.explicit([]), UrlSet.outbox('p')])
-            .needsLookup,
+        const UrlSet.fallback([
+          UrlSet.explicit([]),
+          UrlSet.outbox('p'),
+        ]).needsLookup,
         isTrue,
       );
     });

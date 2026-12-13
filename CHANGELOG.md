@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 - Add `UrlSet.blossomInbox(pubkey)` for Blossom inbox server lists (kind
   11708), looked up on the owner's NIP-65 write relays like kind 10063.

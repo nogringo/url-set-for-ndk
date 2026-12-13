@@ -36,11 +36,12 @@ enum UrlListKind {
 ///
 /// Resolution never times a lookup out: bound the network part, but let a
 /// signer take as long as it needs.
-typedef UrlListFn = Future<UrlListLookup> Function(
-  String pubkey,
-  UrlListKind kind,
-  List<String> outboxRelays,
-);
+typedef UrlListFn =
+    Future<UrlListLookup> Function(
+      String pubkey,
+      UrlListKind kind,
+      List<String> outboxRelays,
+    );
 
 /// Outcome of a single list lookup.
 sealed class UrlListLookup {
