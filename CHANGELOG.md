@@ -1,3 +1,8 @@
+## 0.3.1
+
+- Shorten the package description to the length pub.dev asks for. Nothing
+  changed in the code.
+
 ## 0.3.0
 
 - Add `UrlSet.blossomInbox(pubkey)` for Blossom inbox server lists (kind
