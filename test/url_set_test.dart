@@ -27,6 +27,19 @@ class FakeUrlLists {
   };
 }
 
+class RefusingSigner extends Bip340EventSigner {
+  final bool throws;
+
+  RefusingSigner(KeyPair keys, {required this.throws})
+    : super(privateKey: keys.privateKey, publicKey: keys.publicKey);
+
+  @override
+  Future<String?> decryptNip44({
+    required String ciphertext,
+    required String senderPubKey,
+  }) async => throws ? throw StateError('refused') : null;
+}
+
 class CountingSigner extends Bip340EventSigner {
   int decryptions = 0;
 
@@ -160,6 +173,37 @@ void main() {
       );
       expect(r, isA<UrlsUnavailable>());
       expect((r as UrlsUnavailable).reason, contains('dm list of p2'));
+    });
+
+    test('union exposes the cause of every unavailable lookup', () async {
+      final lists = FakeUrlLists()
+        ..set('p1', UrlListKind.outbox, const UrlListLookup.found(['wss://w']))
+        ..set(
+          'p1',
+          UrlListKind.private,
+          const UrlListLookup.unavailable(
+            'refused',
+            UrlListUnavailableCause.undecrypted,
+          ),
+        );
+      Future<Set<UrlListUnavailableCause>> causesOf(UrlSet set) async =>
+          (await resolveUrlSet(set, lists.fn) as UrlsUnavailable).causes;
+
+      expect(await causesOf(const UrlSet.private('p1')), {
+        UrlListUnavailableCause.undecrypted,
+      });
+      expect(await causesOf(const UrlSet.dm('p2')), {
+        UrlListUnavailableCause.unreachable,
+      });
+      expect(
+        await causesOf(
+          const UrlSet.union([UrlSet.private('p1'), UrlSet.dm('p2')]),
+        ),
+        {
+          UrlListUnavailableCause.undecrypted,
+          UrlListUnavailableCause.unreachable,
+        },
+      );
     });
 
     test('nip65 looks up every relay of the list', () async {
@@ -530,7 +574,10 @@ void main() {
         UrlListKind.blossom,
         const [],
       );
-      expect(lookup, isA<UrlListUnavailable>());
+      expect(
+        (lookup as UrlListUnavailable).cause,
+        UrlListUnavailableCause.unreachable,
+      );
     });
 
     test('queries nothing with no relay to ask', () async {
@@ -587,8 +634,42 @@ void main() {
           UrlListKind.private,
           const [],
         );
-        expect(lookup, isA<UrlListUnavailable>());
+        expect(
+          (lookup as UrlListUnavailable).cause,
+          UrlListUnavailableCause.undecrypted,
+        );
       },
     );
+
+    for (final throws in [true, false]) {
+      test('a private list is undecrypted when its signer '
+          '${throws ? 'throws' : 'returns nothing'}', () async {
+        await savePrivateList();
+        ndk.accounts.loginExternalSigner(
+          signer: RefusingSigner(keys, throws: throws),
+        );
+        final lookup = await lookupFn()(
+          keys.publicKey,
+          UrlListKind.private,
+          const [],
+        );
+        expect(
+          (lookup as UrlListUnavailable).cause,
+          UrlListUnavailableCause.undecrypted,
+        );
+      });
+    }
+
+    test('a private list never fetched is unreachable', () async {
+      final lookup = await lookupFn()(
+        keys.publicKey,
+        UrlListKind.private,
+        const [],
+      );
+      expect(
+        (lookup as UrlListUnavailable).cause,
+        UrlListUnavailableCause.unreachable,
+      );
+    });
   });
 }

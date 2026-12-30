@@ -75,11 +75,14 @@ Every lookup ends in one of three states:
 
 - `found`: the list exists. It may be empty.
 - `notFound`: at least one relay answered (EOSE) and none holds the list.
-- `unavailable`: no relay answered, so nothing is known.
+- `unavailable`: the list could not be read. Its `cause` is `unreachable` when
+  no relay answered, so nothing is known, or `undecrypted` when a private list
+  was fetched but not decrypted.
 
 Resolution follows from that:
 
 - A union is unavailable as soon as one of its parts is.
+  `UrlsUnavailable.causes` holds the cause of each of them.
 - A fallback treats `notFound` as empty and moves on, but stops on
   `unavailable`. An offline device never falls through to the defaults while
   the real list might exist.
@@ -106,7 +109,11 @@ lookup to the logged account.
 A kind 10013 is encrypted to its owner. It is decrypted once through
 `ndk.decryptedEventPayloads` and read from NDK's cache afterwards. Until then
 the owner's account must be in `ndk.accounts`, otherwise the lookup is
-`unavailable` and will be retried.
+`unavailable`.
+
+Check the cause before retrying. An `unreachable` list is worth another try
+after a few seconds. For an `undecrypted` one, every retry may prompt the user
+again: wait for the account to be added, or for the user to ask.
 
 ### Remembering when a list was checked
 

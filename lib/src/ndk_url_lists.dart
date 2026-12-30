@@ -37,7 +37,7 @@ const _kBlossomInboxServers = 11708;
 /// a given list event is decrypted once and read from NDK's cache afterwards,
 /// account or not. Otherwise the signer of the matching account in
 /// `ndk.accounts` decrypts it, with no timeout. A missing account or a failed
-/// decryption is `unavailable`, so the lookup is retried.
+/// decryption is `unavailable` with [UrlListUnavailableCause.undecrypted].
 UrlListFn ndkUrlListFn(
   Ndk ndk, {
   Iterable<String> discoveryRelays = defaultIndexerRelays,
@@ -139,7 +139,10 @@ Future<UrlListLookup> _decryptPrivateRelays(
 
   final account = ndk.accounts.accounts[owner];
   if (account == null) {
-    return UrlListLookup.unavailable('account $owner is not in NDK');
+    return UrlListLookup.unavailable(
+      'account $owner is not in NDK',
+      UrlListUnavailableCause.undecrypted,
+    );
   }
   final String? plaintext;
   try {
@@ -153,10 +156,16 @@ Future<UrlListLookup> _decryptPrivateRelays(
       ),
     );
   } catch (e) {
-    return UrlListLookup.unavailable('private relay list not decrypted: $e');
+    return UrlListLookup.unavailable(
+      'private relay list not decrypted: $e',
+      UrlListUnavailableCause.undecrypted,
+    );
   }
   if (plaintext == null) {
-    return const UrlListLookup.unavailable('private relay list not decrypted');
+    return const UrlListLookup.unavailable(
+      'private relay list not decrypted',
+      UrlListUnavailableCause.undecrypted,
+    );
   }
   return UrlListLookup.found(urlsOfPrivateTags(plaintext));
 }

@@ -25,6 +25,7 @@ export 'src/url_set.dart'
         UrlListLookup,
         UrlListNotFound,
         UrlListUnavailable,
+        UrlListUnavailableCause,
         UrlResolution,
         UrlSet,
         UrlsResolved,

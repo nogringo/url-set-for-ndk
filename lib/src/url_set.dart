@@ -43,6 +43,17 @@ typedef UrlListFn =
       List<String> outboxRelays,
     );
 
+/// Why a lookup is unavailable, which tells whether to retry it on its own.
+enum UrlListUnavailableCause {
+  /// No relay answered, so whether the list exists is unknown. Worth trying
+  /// again shortly.
+  unreachable,
+
+  /// The list was fetched but not decrypted: its account is missing, or its
+  /// signer refused or failed. Trying again may prompt the user again.
+  undecrypted,
+}
+
 /// Outcome of a single list lookup.
 sealed class UrlListLookup {
   const UrlListLookup();
@@ -53,9 +64,12 @@ sealed class UrlListLookup {
   /// Relays answered (EOSE) and none of them holds the list.
   const factory UrlListLookup.notFound() = UrlListNotFound;
 
-  /// No relay answered, so whether the list exists is unknown.
-  const factory UrlListLookup.unavailable([String? reason]) =
-      UrlListUnavailable;
+  /// The list could not be read: no relay answered, or it was fetched but not
+  /// decrypted. The cause defaults to [UrlListUnavailableCause.unreachable].
+  const factory UrlListLookup.unavailable([
+    String? reason,
+    UrlListUnavailableCause cause,
+  ]) = UrlListUnavailable;
 }
 
 /// See [UrlListLookup.found].
@@ -78,8 +92,14 @@ final class UrlListUnavailable extends UrlListLookup {
   /// Why the lookup could not conclude, if known.
   final String? reason;
 
+  /// What kept the list from being read.
+  final UrlListUnavailableCause cause;
+
   /// Creates an unavailable lookup.
-  const UrlListUnavailable([this.reason]);
+  const UrlListUnavailable([
+    this.reason,
+    this.cause = UrlListUnavailableCause.unreachable,
+  ]);
 }
 
 /// Where something should be sent, described rather than listed so it can be
@@ -323,8 +343,14 @@ final class UrlsUnavailable extends UrlResolution {
   /// Every unavailable lookup, joined.
   final String reason;
 
+  /// The cause of every unavailable lookup. A union can have several.
+  final Set<UrlListUnavailableCause> causes;
+
   /// Creates an unavailable result.
-  const UrlsUnavailable(this.reason);
+  const UrlsUnavailable(
+    this.reason, {
+    this.causes = const {UrlListUnavailableCause.unreachable},
+  });
 }
 
 /// Resolves [set] with [lookup]. Each `(pubkey, kind)` pair is looked up at
@@ -368,10 +394,12 @@ Future<UrlResolution> _resolveList(
   UrlListKind kind,
   UrlListFn lookup,
 ) async {
-  UrlResolution unavailable(String? reason) => UrlsUnavailable(
-    '${kind.name} list of $pubkey unavailable'
-    '${reason == null ? '' : ': $reason'}',
-  );
+  UrlResolution unavailable(String? reason, UrlListUnavailableCause cause) =>
+      UrlsUnavailable(
+        '${kind.name} list of $pubkey unavailable'
+        '${reason == null ? '' : ': $reason'}',
+        causes: {cause},
+      );
 
   var outboxRelays = const <String>[];
   if (kind.onOutbox) {
@@ -380,22 +408,28 @@ Future<UrlResolution> _resolveList(
         outboxRelays = urls;
       case UrlListNotFound():
         break;
-      case UrlListUnavailable(:final reason):
-        return unavailable('NIP-65 ${reason ?? 'unavailable'}');
+      case UrlListUnavailable(:final reason, :final cause):
+        return unavailable('NIP-65 ${reason ?? 'unavailable'}', cause);
     }
   }
 
   return switch (await lookup(pubkey, kind, outboxRelays)) {
     UrlListFound(:final urls) => UrlsResolved(urls),
     UrlListNotFound() => const UrlsResolved([]),
-    UrlListUnavailable(:final reason) => unavailable(reason),
+    UrlListUnavailable(:final reason, :final cause) => unavailable(
+      reason,
+      cause,
+    ),
   };
 }
 
 UrlResolution _merge(List<UrlResolution> parts) {
   final unavailable = parts.whereType<UrlsUnavailable>();
   if (unavailable.isNotEmpty) {
-    return UrlsUnavailable(unavailable.map((u) => u.reason).join('; '));
+    return UrlsUnavailable(
+      unavailable.map((u) => u.reason).join('; '),
+      causes: {for (final u in unavailable) ...u.causes},
+    );
   }
   return UrlsResolved([
     for (final part in parts.cast<UrlsResolved>()) ...part.urls,

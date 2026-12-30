@@ -1,3 +1,10 @@
+## Unreleased
+
+- `UrlListUnavailable.cause` and `UrlsUnavailable.causes` tell a list no relay
+  answered for (`unreachable`) from a private one that was fetched but not
+  decrypted (`undecrypted`), so a caller can avoid prompting the user again on
+  every retry. Lookups that give no cause are `unreachable`.
+
 ## 0.3.1
 
 - Shorten the package description to the length pub.dev asks for. Nothing
