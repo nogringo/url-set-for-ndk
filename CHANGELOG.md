@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.2
 
 - `UrlListUnavailable.cause` and `UrlsUnavailable.causes` tell a list no relay
   answered for (`unreachable`) from a private one that was fetched but not

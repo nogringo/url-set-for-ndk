@@ -2,7 +2,7 @@ name: url_set_for_ndk
 description: >-
   Relay and Blossom server sets for ndk, described rather than listed so they
   can be persisted offline and resolved later from the lists accounts publish.
-version: 0.3.1
+version: 0.3.2
 repository: https://github.com/nogringo/url-set-for-ndk
 issue_tracker: https://github.com/nogringo/url-set-for-ndk/issues
 
